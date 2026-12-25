@@ -128,7 +128,7 @@ def plot_gaps(summ: pd.DataFrame, path: Path, a: str = "tabu_60s", b: str = "cps
         )
         ax.set_yticks(list(y), part.index)
         ax.axvline(0, color=INK_2, linewidth=0.8)
-        ax.set_xlabel("gap to best known makespan (%), 60 s", color=INK, fontsize=9)
+        ax.set_xlabel("gap to best known makespan (%), 60 s; one dot = tied", color=INK, fontsize=9)
         ax.set_title(FAMILY_LABEL.get(family, family), color=INK, fontsize=11, loc="left")
         ax.set_xlim(left=min(-0.3, ax.get_xlim()[0]))
         _style(ax)
@@ -146,10 +146,11 @@ def load_traces(path: Path | None = None) -> list[dict]:
 
 def plot_convergence(traces: list[dict], summ: pd.DataFrame, instances: list[str], path: Path) -> None:
     """Best makespan over time (log scale), tabu vs CP-SAT vs hybrid, 60 s runs."""
+    # Drawn hybrid first so tabu stays visible where they share the same first 5 s.
     series = [
-        ("tabu_60s", 101, "tabu", "C++ tabu, 4 threads"),
-        ("cpsat_60s", 0, "cpsat", "CP-SAT, 4 workers"),
         ("hybrid_60s", 101, "hybrid", "5 s tabu, then CP-SAT"),
+        ("cpsat_60s", 0, "cpsat", "CP-SAT, 4 workers"),
+        ("tabu_60s", 101, "tabu", "C++ tabu, 4 threads"),
     ]
     fig, axes = plt.subplots(1, len(instances), figsize=(5.5 * len(instances), 3.8))
     for ax, name in zip(axes, instances, strict=True):

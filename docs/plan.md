@@ -189,4 +189,22 @@ tests/                       pytest
 
 ## 9. Where the build departed from the plan
 
-Filled in after the experiments; see the end of [results.md](results.md).
+1. **The tabu attribute.** The plan made "put $v$ back on machine $m$ right after $u$" tabu. It cycled: on mk01 the
+   search alternated two operations forever, because once the second one moved, the first one's old predecessor had
+   changed and the return move was no longer tabu. It stuck at 42 (optimum 40) for 900,000 iterations. The build
+   makes the **moved operation itself** tabu for $U[2,5] + 0.5 \times |\text{critical ops}|$ iterations. That reached
+   40 on mk01 in milliseconds. The tenure must scale with the critical path: with a fixed short tenure the mean gap on
+   the screening instances went from 3.3% to 7.4%.
+2. **Parameters were screened, not guessed.** Tenure, the stall limit before a restart and the perturbation size
+   were screened on 6 of the 28 instances with seeds the benchmark does not use
+   ([`results/tuning/tabu_screen.txt`](../results/tuning/tabu_screen.txt)). Defaults: tenure 2–5 + 0.5 per critical
+   operation, restart after 8,000 iterations without a new best, 4 random moves per restart. Differences between
+   the good settings were within noise; the memory on or off was not.
+3. **Exact costing held up.** One removal pass costs 1.3–2.2 µs, so exact evaluation of every insertion costs about
+   110–140 µs per iteration, about 10,000 iterations per second per thread. No approximation was needed.
+4. **The hybrid uses the tabu makespan as CP-SAT's horizon**, not only as a hint, so CP-SAT starts with a tight
+   upper bound.
+5. **The expectations in section 6** were half right. The tabu search did win on most large instances, but CP-SAT
+   also won on large ones when flexibility was low (dpp07a, 293 operations), and the tabu search did not lose on
+   Brandimarte: the two tied on 8 of 10 at 60 s, and the tabu search won mk06 and mk10. See
+   [results.md](results.md), sections 2 and 3.
