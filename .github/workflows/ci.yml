@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    name: Python ${{ matrix.python-version }} (checker, CP-SAT, engine round trip)
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Build the C++ engine (so the round-trip tests run, not skip)
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          cmake --preset release -DFJS_BUILD_TESTS=OFF && cmake --build --preset release
+        working-directory: cpp
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Test
+        run: pytest -v
+
+  cpp:
+    name: C++ / ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc, ASan + UBSan
+            os: ubuntu-24.04
+            cxx: g++
+            preset: dev
+          - name: clang, ASan + UBSan
+            os: ubuntu-24.04
+            cxx: clang++
+            preset: dev
+          - name: macOS, Apple Clang
+            os: macos-latest
+            cxx: clang++
+            preset: release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update && sudo apt-get install -y ninja-build; else brew install ninja; fi
+      - name: Configure
+        run: CXX=${{ matrix.cxx }} cmake --preset ${{ matrix.preset }}
+        working-directory: cpp
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+        working-directory: cpp
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+        working-directory: cpp
+      - name: CLI smoke test
+        run: |
+          bin=$([ "${{ matrix.preset }}" = dev ] && echo build-dev || echo build)/fjs_solve
+          ./$bin --instance ../data/instances/mk01.fjs --method dispatch --out /tmp/d.json
+          ./$bin --instance ../data/instances/mk01.fjs --seconds 2 --threads 2 --out /tmp/t.json
+        working-directory: cpp
+
+  cpp-format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: clang-format
+        run: clang-format --dry-run --Werror cpp/include/fjs/*.hpp cpp/src/*.cpp cpp/apps/*.cpp cpp/tests/*.cpp cpp/tests/*.hpp cpp/bench/*.cpp
