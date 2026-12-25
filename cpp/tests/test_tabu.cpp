@@ -79,3 +79,9 @@ TEST(Tabu, AblationWithoutMemoryRuns) {
     const auto r = tabu_search(inst, best_dispatch(inst).solution, p);
     EXPECT_EQ(validate(inst, r.best), "");
 }
+
+TEST(Tabu, ReachesTheTinyOptimumProvenByCpSat) {
+    const Instance inst = test::from_text(test::kTiny);
+    const auto r = tabu_search(inst, best_dispatch(inst).solution, fixed_iterations(500));
+    EXPECT_EQ(r.makespan, 7);  // tests/test_model.py: CP-SAT proves 7 optimal
+}
