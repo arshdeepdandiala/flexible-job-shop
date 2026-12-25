@@ -1,0 +1,5 @@
+add_executable(fjs_tests test_instance.cpp test_dispatch.cpp test_state.cpp test_tabu.cpp)
+target_link_libraries(fjs_tests PRIVATE fjs_lib fjs_options GTest::gtest_main)
+target_compile_definitions(fjs_tests PRIVATE FJS_INSTANCE_DIR="${FJS_INSTANCE_DIR}")
+include(GoogleTest)
+gtest_discover_tests(fjs_tests DISCOVERY_TIMEOUT 60)
